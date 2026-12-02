@@ -138,23 +138,50 @@ document.querySelector("#concept-next").addEventListener("click",()=>{if(current
 
 
 
+
+/* Browser-level duplicate guard; it is not a global registration database. */
+const waitlistCompleted=new Set(),waitlistPending=new Set(),waitlistPrefix="scalen.waitlist.v1.";
+async function waitlistKey(email){
+ try{const bytes=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("scalen-waitlist:"+email));return Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,"0")).join("")}catch{return null}
+}
+function wasRegistered(email,key){
+ if(waitlistCompleted.has(email))return true;
+ if(!key)return false;
+ try{const stamp=Number(localStorage.getItem(waitlistPrefix+key));return stamp>0&&Date.now()-stamp<90*86400000}catch{return false}
+}
+function rememberRegistration(email,key){
+ waitlistCompleted.add(email);
+ if(key)try{localStorage.setItem(waitlistPrefix+key,String(Date.now()))}catch{}
+}
+function showWaitlistResult(form,duplicate){
+ const note=form.querySelector(".formnote");
+ note.className="formnote success";note.textContent=duplicate?"This email is already registered on this browser.":"You're on the list! We'll be in touch.";form.reset();
+ if(form.closest("#join-dialog")&&join.open){join.querySelector(".join-intro").hidden=true;form.hidden=true;join.querySelector(".success-panel").hidden=false;join.setAttribute("aria-labelledby","signup-success-title");join.querySelector("#signup-success-title").textContent=duplicate?"You're already on the list.":"You’re on the list.";join.querySelector("#signup-success-copy").textContent=duplicate?"This email has already joined from this browser. No need to register again.":"We’ll be in touch when SCALEN is ready.";join.querySelector("#signup-success-title").focus();}
+}
 document.querySelectorAll(".waitlist").forEach(form=>form.addEventListener("submit",async e=>{
- e.preventDefault();
- const input=form.elements.email,button=form.querySelector("button[type=submit]"),note=form.querySelector(".formnote");
+ e.preventDefault();const input=form.elements.email,button=form.querySelector("button[type=submit]"),note=form.querySelector(".formnote");
  if(button.disabled||!form.reportValidity())return;
- const email=input.value.trim();
+ const email=input.value.trim().toLowerCase();
  if(form.elements.botcheck.checked||!email||email.length>254){note.className="formnote error";note.textContent="Please check your email and try again.";return}
- button.disabled=true;const label=button.textContent;button.textContent="Joining…";note.className="formnote";note.textContent="Submitting your request…";
- const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),16000);
+ if(waitlistPending.has(email)){note.className="formnote";note.textContent="This email is already being submitted. Please wait.";return}
+ waitlistPending.add(email);button.disabled=true;const label=button.textContent;button.textContent="Joining…";note.className="formnote";note.textContent="Checking your registration…";
  try{
-  const body={access_key:form.elements.access_key.value,subject:form.elements.subject.value,from_name:form.elements.from_name.value,email,message:form.elements.message.value,submitted_at:new Date().toISOString()};
-  const res=await fetch("https://api.web3forms.com/submit",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify(body),signal:controller.signal});
-  const data=await res.json();
-  if(!res.ok||data.success!==true)throw new Error(res.status===429?"Registration limit reached. Please try again later.":"Unable to join right now. Please try again.");
-  note.className="formnote success";note.textContent="You're on the list! We'll be in touch.";form.reset();
-  if(form.closest("#join-dialog")&&join.open){join.querySelector(".join-intro").hidden=true;form.hidden=true;join.querySelector(".success-panel").hidden=false;join.setAttribute("aria-labelledby","signup-success-title");join.querySelector("#signup-success-copy").textContent="We’ll be in touch when SCALEN is ready.";join.querySelector("#signup-success-title").focus();}
- }catch(err){note.className="formnote error";note.textContent=err.name==="AbortError"?"Request timed out. Please try again.":err instanceof TypeError?"Connection unavailable. Please check your internet and try again.":"Unable to join right now. Please try again later."}
- finally{clearTimeout(timeout);button.disabled=false;button.textContent=label}
+  const key=await waitlistKey(email);
+  const submit=async()=>{
+   if(wasRegistered(email,key)){showWaitlistResult(form,true);return}
+   note.textContent="Submitting your request…";
+   const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),16000);
+   try{
+    const body={access_key:form.elements.access_key.value,subject:form.elements.subject.value,from_name:form.elements.from_name.value,email,message:form.elements.message.value,submitted_at:new Date().toISOString()};
+    const res=await fetch("https://api.web3forms.com/submit",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify(body),signal:controller.signal});
+    const data=await res.json();
+    if(!res.ok||data.success!==true)throw new Error(res.status===429?"Registration limit reached. Please try again later.":"Unable to join right now. Please try again.");
+    rememberRegistration(email,key);showWaitlistResult(form,false);
+   }finally{clearTimeout(timeout)}
+  };
+  if(key&&navigator.locks&&typeof navigator.locks.request==="function")await navigator.locks.request(waitlistPrefix+key,submit);else await submit();
+ }catch(err){note.className="formnote error";note.textContent=err.name==="AbortError"?"Request timed out. Please try again.":err instanceof TypeError?"Connection unavailable. Please check your internet and try again.":err.message==="Registration limit reached. Please try again later."?err.message:"Unable to join right now. Please try again later."}
+ finally{waitlistPending.delete(email);button.disabled=false;button.textContent=label}
 }));
 
 
