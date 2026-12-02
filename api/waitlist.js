@@ -6,6 +6,7 @@ module.exports=async function handler(req,res){
   const raw=req.body;
   let body;
   try{body=typeof raw==="string"?JSON.parse(raw):raw;}catch{return res.status(400).json({ok:false,message:"Invalid request."});}
+  if(typeof body?.website==="string"&&body.website.trim())return res.status(400).json({ok:false,message:"Unable to accept this request."});
   const email=typeof body?.email==="string"?body.email.trim().toLowerCase():"";
   if(email.length>254||!emailPattern.test(email)||/^[=+\-@]/.test(email))return res.status(400).json({ok:false,message:"Please enter a valid email address."});
   const endpoint=process.env.WAITLIST_SCRIPT_URL,secret=process.env.WAITLIST_SECRET;
