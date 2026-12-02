@@ -6,14 +6,15 @@ Single-page launch site built from the approved reference. Clean light canvas, b
 Open index.html for the visual page. To run the serverless form, use Vercel Dev or deploy to Vercel. Without configuration, the API returns an explicit unavailable status rather than claiming registration succeeded.
 
 ## Real waitlist setup
-1. Create a **private** Google Sheet and copy its ID from the spreadsheet URL (between /d/ and /edit).
-2. In Extensions > Apps Script paste setup/Code.gs.
-3. In Apps Script Project Settings > Script properties add WAITLIST_SHEET_ID (spreadsheet ID) and WAITLIST_SECRET (long random secret, at least 32 characters).
-4. Deploy > New deployment > Web app. Execute as Me; access Anyone (if your account permits). Copy the /exec URL. Keep the spreadsheet private.
-5. Import this repo into Vercel. Use Other preset, no build command, project root as output. Add server-side environment variables WAITLIST_SCRIPT_URL (the /exec URL) and WAITLIST_SECRET (same secret as in Apps Script).
-6. Redeploy and submit a test email. Verify its row in the private Waitlist tab. Submit the same email again to verify duplicate handling. Delete the test entry before counting genuine early users.
+1. Open https://sheets.new and create a private spreadsheet called SCALEN Waitlist.
+2. In that sheet, choose Extensions > Apps Script. Replace the default code with the contents of setup/Code.gs, then Save.
+3. Select setupWaitlist in the function dropdown and click Run. Authorize the script under your Google account. It initializes the Waitlist tab, spreadsheet ID and a random private secret automatically. It preserves existing registrations and the existing secret if run again.
+4. Choose Deploy > New deployment > Web app. Execute as Me; access Anyone (if your account permits). Copy the deployed /exec URL. Keep the spreadsheet itself private.
+5. In Apps Script Project Settings > Script properties locate WAITLIST_SECRET. Copy its value directly to your Vercel project settings, never into chat or GitHub.
+6. In the existing Vercel project Settings > Environment Variables add WAITLIST_SCRIPT_URL (the /exec URL) and WAITLIST_SECRET (the generated secret). Select Production and save. Redeploy the existing project.
+7. Submit a test email on the live website. Confirm its row in the private Waitlist tab, then submit the same email again to verify duplicate handling. Delete your test record before counting genuine early users.
 
-Never commit secrets. The browser uses /api/waitlist and only shows success after server confirmation. The script validates and deduplicates email under a lock. This is a small pilot setup; add rate limiting or bot protection if abuse occurs. Apps Script quotas apply.
+The browser uses /api/waitlist and only shows success after server confirmation. Apps Script validates and deduplicates submissions under a lock. This is a small pilot setup: add rate limiting or bot protection if abuse occurs. Google Apps Script quotas apply. No public spreadsheet or paid database is required.
 
 ## Product status
 Mission HQ and the growth chart are illustrative. Watch concept opens a six-step walkthrough, not live marketing execution. SCALEN is in development. No fake user counts or performance claims.
