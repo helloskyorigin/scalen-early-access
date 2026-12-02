@@ -1,23 +1,16 @@
 # SCALEN — Early Access
 
-Single-page launch site built from the approved reference. Clean light canvas, blue-purple typography, restrained shadows, Mission HQ concept, three capabilities, working cycle, audiences and early access. HTML, CSS, JavaScript; no screenshot backgrounds or paid database.
+Responsive single-page landing site and interactive product concept. The live form sends early access requests directly to the configured Web3Forms email destination.
 
-## Run locally
-Open index.html for the visual page. To run the serverless form, use Vercel Dev or deploy to Vercel. Without configuration, the API returns an explicit unavailable status rather than claiming registration succeeded.
+## Waitlist
+The two existing email forms use the official Web3Forms client API. Its access key is a public form identifier, not an account credential. No Vercel environment variables or Google Sheets configuration are required. An email and submission timestamp are sent after the visitor consents. Success is displayed only after the API confirms acceptance.
 
-## Real waitlist setup
-1. Open https://sheets.new and create a private spreadsheet called SCALEN Waitlist.
-2. In that sheet, choose Extensions > Apps Script. Replace the default code with the contents of setup/Code.gs, then Save.
-3. Select setupWaitlist in the function dropdown and click Run. Authorize the script under your Google account. It initializes the Waitlist tab, spreadsheet ID and a random private secret automatically. It preserves existing registrations and the existing secret if run again.
-4. Choose Deploy > New deployment > Web app. Execute as Me; access Anyone (if your account permits). Copy the deployed /exec URL. Keep the spreadsheet itself private.
-5. In Apps Script Project Settings > Script properties locate WAITLIST_SECRET. Copy its value directly to your Vercel project settings, never into chat or GitHub.
-6. In the existing Vercel project Settings > Environment Variables add WAITLIST_SCRIPT_URL (the /exec URL) and WAITLIST_SECRET (the generated secret). Select Production and save. Redeploy the existing project.
-7. Submit a test email on the live website. Confirm its row in the private Waitlist tab, then submit the same email again to verify duplicate handling. Delete your test record before counting genuine early users.
+To verify production, submit one test email on the live website and check the destination inbox (including spam). Delete test entries before reporting signup numbers. Repeat submissions can create duplicate emails; count unique addresses manually. Provider limits and spam filtering apply. Never use real customer data for test submissions.
 
-The browser uses /api/waitlist and only shows success after server confirmation. Apps Script validates and deduplicates submissions under a lock. This is a small pilot setup: add rate limiting or bot protection if abuse occurs. Google Apps Script quotas apply. No public spreadsheet or paid database is required.
+The previous Google Sheets setup is inactive.
 
 ## Product status
-Mission HQ and the growth chart are illustrative. Watch concept opens a six-step walkthrough, not live marketing execution. SCALEN is in development. No fake user counts or performance claims.
+Mission HQ, charts and approval flows are illustrative. No actual marketing actions are performed. SCALEN is in development.
 
 ## Deployment
-Vercel supports the static index and Node serverless function under api/. GitHub Pages alone will not run the form API.
+Deploy the root static website on Vercel with the Other preset; the existing Git integration should build from main.
