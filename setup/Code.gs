@@ -1,5 +1,28 @@
-// Paste into the Apps Script editor of your private Google Sheet.
-// Set WAITLIST_SECRET and WAITLIST_SHEET_ID in Project Settings > Script properties.
+// Run setupWaitlist once from the editor of the bound, private spreadsheet.
+// Approve Google permissions, then copy the generated secret from Script properties
+// directly into Vercel. Never share or commit it.
+function setupWaitlist() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  if (!ss) throw new Error("Open your Google Sheet, then Extensions > Apps Script.");
+  var props = PropertiesService.getScriptProperties();
+  props.setProperty("WAITLIST_SHEET_ID", ss.getId());
+  if (!props.getProperty("WAITLIST_SECRET")) {
+    props.setProperty("WAITLIST_SECRET", Utilities.getUuid().replace(/-/g, "") + Utilities.getUuid().replace(/-/g, ""));
+  }
+  var sheet = ss.getSheetByName("Waitlist") || ss.insertSheet("Waitlist");
+  if (sheet.getLastRow() === 0) {
+    sheet.appendRow(["Email", "Joined at"]);
+    sheet.setFrozenRows(1);
+    sheet.getRange("A1:B1").setFontWeight("bold");
+    sheet.setColumnWidth(1, 280);
+    sheet.setColumnWidth(2, 180);
+    sheet.getRange("A:A").setNumberFormat("@");
+    sheet.getRange("B2:B").setNumberFormat("yyyy-mm-dd hh:mm:ss");
+  }
+  SpreadsheetApp.flush();
+  console.log("Waitlist initialized. Open Project Settings > Script properties to copy WAITLIST_SECRET directly into Vercel.");
+}
+
 function doPost(e) {
   function response(data) {
     return ContentService.createTextOutput(JSON.stringify(data)).setMimeType(ContentService.MimeType.JSON);
